@@ -149,8 +149,9 @@ function renderCard() {
         '<span class="line-label ' + cls + '">' + esc(ln.label || labelOf(i, ln.yang)) + "</span>" +
         '<span class="line-text">' + esc(ln.text) + "</span>" +
         "</div>" +
-        (ln.xiang ? '<p class="line-xiang">' + esc(ln.xiang) + "</p>" : "") +
         (ln.note ? '<p class="line-note">' + esc(ln.note) + "</p>" : "") +
+        (ln.xiang ? '<p class="line-xiang">' + esc(ln.xiang) + "</p>" : "") +
+        (ln.xiangNote ? '<p class="line-xiang-plain"><b>小象解析：</b>' + esc(ln.xiangNote) + "</p>" : "") +
         "</div>"
       );
     })
