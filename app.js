@@ -1,0 +1,224 @@
+/* 周易六十四卦 · 易理精解 — 独立版（零依赖，纯 vanilla JS）
+ * 数据源：data/hexagrams.json（64 卦：卦辞、彖传、象传、六爻爻辞/小象/白话解读、整体义理）
+ */
+"use strict";
+
+const DATA_URL = "data/hexagrams.json";
+const POS_NAMES = ["初", "二", "三", "四", "五", "上"];
+
+// ---------- state ----------
+let DATA = null;
+let current = Number(localStorage.getItem("iching.seq") || "1");
+let showGrid = false;
+
+// ---------- helpers ----------
+function labelOf(index, yang) {
+  const v = yang ? "九" : "六";
+  if (index === 0) return "初" + v;
+  if (index === 5) return "上" + v;
+  return v + POS_NAMES[index];
+}
+
+function complement(binary) {
+  return binary.split("").map((c) => (c === "1" ? "0" : "1")).join("");
+}
+function reverse(binary) {
+  return binary.split("").reverse().join("");
+}
+function huGua(binary) {
+  // 互卦：二至四爻为下卦，三至五爻为上卦
+  return binary[1] + binary[2] + binary[3] + binary[2] + binary[3] + binary[4];
+}
+function guaSymbol(seq) {
+  return String.fromCharCode(0x4dc0 + seq - 1);
+}
+
+function resolveQuery(q) {
+  const s = String(q || "").trim();
+  if (!s) return null;
+  if (/^\d{1,2}$/.test(s)) {
+    const n = Number(s);
+    return n >= 1 && n <= 64 ? n : null;
+  }
+  if (/^[01]{6}$/.test(s)) {
+    const g = DATA.find((x) => x.binary === s);
+    return g ? g.seq : null;
+  }
+  const code = s.charCodeAt(0);
+  if (code >= 0x4dc0 && code <= 0x4dff) {
+    const n = code - 0x4dc0 + 1;
+    return n >= 1 && n <= 64 ? n : null;
+  }
+  const lower = s.toLowerCase();
+  const g =
+    DATA.find((x) => x.name === s) ||
+    DATA.find((x) => x.fullName === s) ||
+    DATA.find((x) => x.fullName.includes(s)) ||
+    DATA.find((x) => x.name === lower) ||
+    DATA.find((x) => x.pinyin === lower) ||
+    DATA.find((x) => x.pinyin.startsWith(lower));
+  return g ? g.seq : null;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+// ---------- actions ----------
+function goto(n) {
+  if (n < 1) n = 64;
+  if (n > 64) n = 1;
+  current = n;
+  localStorage.setItem("iching.seq", String(n));
+  render();
+}
+
+function doSearch() {
+  const q = document.getElementById("q").value;
+  if (!DATA) return;
+  const n = resolveQuery(q);
+  const view = document.getElementById("view");
+  if (n === null) {
+    view.innerHTML =
+      '<div class="notice">未找到与「' + esc(q) + '」对应的卦。可输入卦名（如：泰、既济）、卦序（1–64）、卦符（䷀）或六爻二进制（如 111111）。</div>' + renderCard();
+    return;
+  }
+  goto(n);
+}
+
+function randomGua() {
+  goto(1 + Math.floor(Math.random() * 64));
+}
+
+function toggleGrid() {
+  showGrid = !showGrid;
+  render();
+}
+
+function onEnter(e) {
+  if (e.key === "Enter") doSearch();
+}
+
+// ---------- render ----------
+function diagramHTML(gua) {
+  const bits = gua.binary.split("");
+  let html = "";
+  for (let i = 5; i >= 0; i--) {
+    const yang = bits[i] === "1";
+    html +=
+      '<div class="bar-row">' +
+      '<span class="bar-pos">' + POS_NAMES[i] + "</span>" +
+      (yang
+        ? '<div class="bar yang"></div>'
+        : '<div class="bar yin"><span></span><span></span></div>') +
+      '<span class="bar-yao">' + labelOf(i, yang) + "</span>" +
+      "</div>";
+  }
+  return '<div class="diagram">' + html + "</div>";
+}
+
+function relHTML(gua) {
+  const byBin = new Map(DATA.map((g) => [g.binary, g]));
+  const opp = byBin.get(complement(gua.binary));
+  const revG = byBin.get(reverse(gua.binary));
+  const hu = byBin.get(huGua(gua.binary));
+  const link = (g, extra) =>
+    g ? '<a class="rel-link" onclick="goto(' + g.seq + ')">' + esc(g.fullName) + "（" + g.seq + "）" + extra + "</a>" : "<span>—</span>";
+  return (
+    '<div class="rel">' +
+    '<div class="rel-row"><span>错卦（旁通）：</span>' + (opp ? link(opp, "") : "<span>—</span>") + "</div>" +
+    '<div class="rel-row"><span>综卦（覆卦）：</span>' +
+      (revG && revG.seq === gua.seq ? "<span>" + esc(gua.fullName) + "（自综）</span>" : link(revG, "")) + "</div>" +
+    '<div class="rel-row"><span>互卦（卦中卦）：</span>' + (hu ? link(hu, "") : "<span>—</span>") + "</div>" +
+    "</div>"
+  );
+}
+
+function renderCard() {
+  const gua = DATA.find((g) => g.seq === current);
+  if (!gua) return '<div class="error">未找到第 ' + esc(current) + " 卦。</div>";
+
+  const lines = gua.lines
+    .map((ln, i) => {
+      const cls = ln.yang ? "yang" : "yin";
+      return (
+        '<div class="line">' +
+        '<div class="line-head">' +
+        '<span class="line-label ' + cls + '">' + esc(ln.label || labelOf(i, ln.yang)) + "</span>" +
+        '<span class="line-text">' + esc(ln.text) + "</span>" +
+        "</div>" +
+        (ln.xiang ? '<p class="line-xiang">' + esc(ln.xiang) + "</p>" : "") +
+        (ln.note ? '<p class="line-note">' + esc(ln.note) + "</p>" : "") +
+        "</div>"
+      );
+    })
+    .join("");
+
+  return (
+    '<div class="card">' +
+    '<div class="gua-head">' +
+    '<div class="gua-symbol">' + guaSymbol(gua.seq) + "</div>" +
+    '<div class="gua-meta">' +
+    '<div class="gua-name-row"><span class="gua-name">' + esc(gua.name) + '</span><span class="gua-seq">第 ' + gua.seq + " 卦</span></div>" +
+    '<div class="gua-fullname">' + esc(gua.fullName) + "（" + esc(gua.lower) + "下" + esc(gua.upper) + "上）</div>" +
+    '<div class="gua-pinyin">' + esc(gua.pinyin) + "</div>" +
+    "</div></div>" +
+    '<div class="gua-body">' + diagramHTML(gua) + relHTML(gua) + "</div>" +
+    '<section class="block"><h3 class="block-title">卦辞</h3><p class="jingwen">' + esc(gua.judgment) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">彖传</h3><p class="jingwen muted">' + esc(gua.tuan) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">象曰（大象）</h3><p class="jingwen muted">' + esc(gua.xiang) + "</p></section>" +
+    '<section class="reading"><h3 class="block-title">整体义理与启示</h3><p>' + esc(gua.reading) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">六爻详解</h3><div class="lines">' + lines + "</div></section>" +
+    "</div>"
+  );
+}
+
+function renderGrid() {
+  if (!showGrid || !DATA) return "";
+  return (
+    '<div class="grid">' +
+    DATA.map(
+      (g) =>
+        '<div class="cell' + (g.seq === current ? " current" : "") + '" onclick="goto(' + g.seq + ')" title="' + esc(g.fullName) + '"><b>' + esc(g.name) + "</b><span>" + g.seq + "</span></div>"
+    ).join("") +
+    "</div>"
+  );
+}
+
+function render() {
+  const view = document.getElementById("view");
+  if (!DATA) return;
+  view.innerHTML =
+    '<div class="toolbar">' +
+    '<button type="button" onclick="goto(' + (current - 1) + ')">← 上一卦</button>' +
+    '<button type="button" onclick="goto(' + (current + 1) + ')">下一卦 →</button>' +
+    '<button type="button" onclick="randomGua()">⚄ 起一卦（随机）</button>' +
+    '<button type="button" onclick="toggleGrid()">' + (showGrid ? "收起卦图" : "六十四卦图") + "</button>" +
+    "</div>" +
+    renderCard() +
+    renderGrid();
+}
+
+// ---------- boot ----------
+fetch(DATA_URL)
+  .then((res) => {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  })
+  .then((list) => {
+    if (!Array.isArray(list) || list.length !== 64) throw new Error("数据文件异常");
+    DATA = list;
+    const saved = Number(localStorage.getItem("iching.seq") || "1");
+    current = saved >= 1 && saved <= 64 ? saved : 1;
+    render();
+  })
+  .catch((err) => {
+    document.getElementById("view").innerHTML =
+      '<div class="error">数据加载失败：' + esc((err && err.message) || String(err)) +
+      "。若你是直接双击打开的 index.html（file:// 协议），浏览器会禁止读取本地 JSON；" +
+      '请改用本地静态服务器（如 <code>python -m http.server</code>）或部署到 GitHub Pages 后访问。</div>';
+  });
+
+document.getElementById("q").addEventListener("keydown", onEnter);
