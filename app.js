@@ -166,9 +166,13 @@ function renderCard() {
     '<div class="gua-pinyin">' + esc(gua.pinyin) + "</div>" +
     "</div></div>" +
     '<div class="gua-body">' + diagramHTML(gua) + relHTML(gua) + "</div>" +
-    '<section class="block"><h3 class="block-title">卦辞</h3><p class="jingwen">' + esc(gua.judgment) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">卦辞</h3><p class="jingwen">' + esc(gua.judgment) + "</p>" +
+      (gua.judgmentNote ? '<p class="jingwen-plain"><b>白话解析：</b>' + esc(gua.judgmentNote) + "</p>" : "") +
+      "</section>" +
     '<section class="block"><h3 class="block-title">彖传</h3><p class="jingwen muted">' + esc(gua.tuan) + "</p></section>" +
-    '<section class="block"><h3 class="block-title">象曰（大象）</h3><p class="jingwen muted">' + esc(gua.xiang) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">象曰（大象）</h3><p class="jingwen muted">' + esc(gua.xiang) + "</p>" +
+      (gua.xiangNote ? '<p class="jingwen-plain"><b>白话解析：</b>' + esc(gua.xiangNote) + "</p>" : "") +
+      "</section>" +
     '<section class="reading"><h3 class="block-title">整体义理与启示</h3><p>' + esc(gua.reading) + "</p></section>" +
     '<section class="block"><h3 class="block-title">六爻详解</h3><div class="lines">' + lines + "</div></section>" +
     "</div>"
