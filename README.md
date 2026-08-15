@@ -75,7 +75,7 @@ npx serve .
 | `upper` / `lower` | 上卦 / 下卦八卦名 |
 | `binary` | 六爻二进制（自下而上，1=阳、0=阴） |
 | `judgment` / `tuan` / `xiang` | 卦辞 / 彖传 / 大象 |
-| `judgmentNote` / `xiangNote` | 卦辞白话解析 / 象白话解析（通俗易懂，兼具哲理深度） |
+| `judgmentNote` / `tuanNote` / `xiangNote` | 卦辞白话解析 / 彖传白话解析 / 象白话解析（通俗易懂，兼具哲理深度） |
 | `lines[]` | 六爻：`label` 爻题、`yang` 阴阳、`text` 爻辞、`xiang` 小象、`note` 爻辞白话解读、`xiangNote` 小象白话解析（结合现代社会的洞见） |
 | `reading` | 整体义理与启示 |
 

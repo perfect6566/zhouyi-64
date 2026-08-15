@@ -170,7 +170,9 @@ function renderCard() {
     '<section class="block"><h3 class="block-title">卦辞</h3><p class="jingwen">' + esc(gua.judgment) + "</p>" +
       (gua.judgmentNote ? '<p class="jingwen-plain"><b>白话解析：</b>' + esc(gua.judgmentNote) + "</p>" : "") +
       "</section>" +
-    '<section class="block"><h3 class="block-title">彖传</h3><p class="jingwen muted">' + esc(gua.tuan) + "</p></section>" +
+    '<section class="block"><h3 class="block-title">彖传</h3><p class="jingwen muted">' + esc(gua.tuan) + "</p>" +
+      (gua.tuanNote ? '<p class="jingwen-plain"><b>白话解析：</b>' + esc(gua.tuanNote) + "</p>" : "") +
+      "</section>" +
     '<section class="block"><h3 class="block-title">象曰（大象）</h3><p class="jingwen muted">' + esc(gua.xiang) + "</p>" +
       (gua.xiangNote ? '<p class="jingwen-plain"><b>白话解析：</b>' + esc(gua.xiangNote) + "</p>" : "") +
       "</section>" +
