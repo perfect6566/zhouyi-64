@@ -48,7 +48,7 @@ npx serve .
 
 ## 部署到 GitHub Pages
 
-1. 在 GitHub 新建仓库（例如 `iching-64`），把本目录内容推送到 `main` 分支：
+1. 把本目录内容推送到 GitHub 仓库（例如 `zhouyi-64`）的 `main` 分支：
    ```bash
    git init
    git add .
