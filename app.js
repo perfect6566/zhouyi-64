@@ -178,6 +178,9 @@ function renderCard() {
       "</section>" +
     '<section class="reading"><h3 class="block-title">整体义理与启示</h3><p>' + esc(gua.reading) + "</p></section>" +
     '<section class="block"><h3 class="block-title">六爻详解</h3><div class="lines">' + lines + "</div></section>" +
+    (gua.summary
+      ? '<section class="summary"><h3 class="block-title">总结 · 道家视角</h3><p>' + esc(gua.summary) + "</p></section>"
+      : "") +
     "</div>"
   );
 }
