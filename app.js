@@ -5,6 +5,7 @@
 
 const DATA_URL = "data/hexagrams.json";
 const POS_NAMES = ["初", "二", "三", "四", "五", "上"];
+const MAX_SEQ = 64;
 
 // ---------- state ----------
 let DATA = null;
@@ -33,31 +34,54 @@ function guaSymbol(seq) {
   return String.fromCharCode(0x4dc0 + seq - 1);
 }
 
-function resolveQuery(q) {
+// 去掉声调与空白，便于用户用普通键盘输入拼音（如 tai、ji ji）
+function stripTones(str) {
+  return String(str)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+}
+
+function pinyinKeys(gua) {
+  const raw = String(gua.pinyin || "").toLowerCase();
+  const plain = stripTones(raw);
+  const keys = [plain];
+  if (/[üǖǘǚǜ]/.test(raw)) keys.push(plain.replace(/u/g, "v")); // lǚ 同时支持 lu / lv
+  return keys;
+}
+
+// 返回 { seq } | { matches: gua[] } | { empty: true } | { none: true }
+function findGua(q) {
   const s = String(q || "").trim();
-  if (!s) return null;
+  if (!s) return { empty: true };
   if (/^\d{1,2}$/.test(s)) {
     const n = Number(s);
-    return n >= 1 && n <= 64 ? n : null;
+    return n >= 1 && n <= MAX_SEQ ? { seq: n } : { none: true };
   }
   if (/^[01]{6}$/.test(s)) {
     const g = DATA.find((x) => x.binary === s);
-    return g ? g.seq : null;
+    return g ? { seq: g.seq } : { none: true };
   }
-  const code = s.charCodeAt(0);
+  const code = s.codePointAt(0);
   if (code >= 0x4dc0 && code <= 0x4dff) {
     const n = code - 0x4dc0 + 1;
-    return n >= 1 && n <= 64 ? n : null;
+    return n >= 1 && n <= MAX_SEQ ? { seq: n } : { none: true };
   }
-  const lower = s.toLowerCase();
-  const g =
-    DATA.find((x) => x.name === s) ||
-    DATA.find((x) => x.fullName === s) ||
-    DATA.find((x) => x.fullName.includes(s)) ||
-    DATA.find((x) => x.name === lower) ||
-    DATA.find((x) => x.pinyin === lower) ||
-    DATA.find((x) => x.pinyin.startsWith(lower));
-  return g ? g.seq : null;
+  const exact = DATA.find((x) => x.name === s || x.fullName === s);
+  if (exact) return { seq: exact.seq };
+
+  const byName = DATA.filter((x) => x.fullName.includes(s));
+  if (byName.length === 1) return { seq: byName[0].seq };
+  if (byName.length > 1) return { matches: byName };
+
+  const pq = stripTones(s);
+  const byPinyin = DATA.filter((x) =>
+    pinyinKeys(x).some((k) => k === pq || k.startsWith(pq))
+  );
+  if (byPinyin.length === 1) return { seq: byPinyin[0].seq };
+  if (byPinyin.length > 1) return { matches: byPinyin };
+  return { none: true };
 }
 
 function esc(s) {
@@ -66,30 +90,67 @@ function esc(s) {
   }[c]));
 }
 
+function seqFromHash() {
+  const m = /^#(\d{1,2})$/.exec(location.hash || "");
+  if (!m) return null;
+  const n = Number(m[1]);
+  return n >= 1 && n <= MAX_SEQ ? n : null;
+}
+
+function setHash(n) {
+  const h = "#" + n;
+  if (location.hash === h) return;
+  try {
+    history.replaceState(null, "", h);
+  } catch (e) {
+    location.hash = h;
+  }
+}
+
 // ---------- actions ----------
 function goto(n) {
-  if (n < 1) n = 64;
-  if (n > 64) n = 1;
+  if (n < 1) n = MAX_SEQ;
+  if (n > MAX_SEQ) n = 1;
   current = n;
   localStorage.setItem("iching.seq", String(n));
+  setHash(n);
   render();
 }
 
+function matchLinksHTML(matches) {
+  return matches
+    .map((g) => '<a class="rel-link" href="#' + g.seq + '">' + esc(g.name) + "（" + g.seq + "）</a>")
+    .join(" ");
+}
+
 function doSearch() {
-  const q = document.getElementById("q").value;
   if (!DATA) return;
-  const n = resolveQuery(q);
+  const q = document.getElementById("q").value;
   const view = document.getElementById("view");
-  if (n === null) {
+  const r = findGua(q);
+  if (r.empty) {
     view.innerHTML =
-      '<div class="notice">未找到与「' + esc(q) + '」对应的卦。可输入卦名（如：泰、既济）、卦序（1–64）、卦符（䷀）或六爻二进制（如 111111）。</div>' + renderCard();
+      '<div class="notice">请输入卦名（如：泰、既济）、拼音（如：tai、ji ji）、卦序（1–64）、卦符（䷀）或六爻二进制（如 111111）。</div>' +
+      renderCard();
     return;
   }
-  goto(n);
+  if (r.matches) {
+    view.innerHTML =
+      '<div class="notice">「' + esc(q) + "」匹配到多卦，请选择：" + matchLinksHTML(r.matches) + "</div>" +
+      renderCard();
+    return;
+  }
+  if (r.none) {
+    view.innerHTML =
+      '<div class="notice">未找到与「' + esc(q) + '」对应的卦。可输入卦名（如：泰、既济）、拼音（如：tai）、卦序（1–64）、卦符（䷀）或六爻二进制（如 111111）。</div>' +
+      renderCard();
+    return;
+  }
+  goto(r.seq);
 }
 
 function randomGua() {
-  goto(1 + Math.floor(Math.random() * 64));
+  goto(1 + Math.floor(Math.random() * MAX_SEQ));
 }
 
 function toggleGrid() {
@@ -125,7 +186,9 @@ function relHTML(gua) {
   const revG = byBin.get(reverse(gua.binary));
   const hu = byBin.get(huGua(gua.binary));
   const link = (g, extra) =>
-    g ? '<a class="rel-link" onclick="goto(' + g.seq + ')">' + esc(g.fullName) + "（" + g.seq + "）" + extra + "</a>" : "<span>—</span>";
+    g
+      ? '<a class="rel-link" href="#' + g.seq + '">' + esc(g.fullName) + "（" + g.seq + "）" + extra + "</a>"
+      : "<span>—</span>";
   return (
     '<div class="rel">' +
     '<div class="rel-row"><span>错卦（旁通）：</span>' + (opp ? link(opp, "") : "<span>—</span>") + "</div>" +
@@ -189,10 +252,14 @@ function renderGrid() {
   if (!showGrid || !DATA) return "";
   return (
     '<div class="grid">' +
-    DATA.map(
-      (g) =>
-        '<div class="cell' + (g.seq === current ? " current" : "") + '" onclick="goto(' + g.seq + ')" title="' + esc(g.fullName) + '"><b>' + esc(g.name) + "</b><span>" + g.seq + "</span></div>"
-    ).join("") +
+    DATA.map((g) => {
+      const label = "第 " + g.seq + " 卦 " + g.fullName;
+      return (
+        '<button type="button" class="cell' + (g.seq === current ? " current" : "") +
+        '" onclick="goto(' + g.seq + ')" title="' + esc(g.fullName) + '" aria-label="' + esc(label) + '">' +
+        "<b>" + esc(g.name) + "</b><span>" + g.seq + "</span></button>"
+      );
+    }).join("") +
     "</div>"
   );
 }
@@ -204,11 +271,13 @@ function render() {
     '<div class="toolbar">' +
     '<button type="button" onclick="goto(' + (current - 1) + ')">← 上一卦</button>' +
     '<button type="button" onclick="goto(' + (current + 1) + ')">下一卦 →</button>' +
-    '<button type="button" onclick="randomGua()">⚄ 起一卦（随机）</button>' +
+    '<button type="button" onclick="randomGua()">⚄ 随机翻一卦</button>' +
     '<button type="button" onclick="toggleGrid()">' + (showGrid ? "收起卦图" : "六十四卦图") + "</button>" +
     "</div>" +
     renderCard() +
     renderGrid();
+  const gua = DATA.find((g) => g.seq === current);
+  if (gua) document.title = gua.name + " · 第 " + gua.seq + " 卦 — 周易六十四卦 · 易理精解";
 }
 
 // ---------- boot ----------
@@ -220,8 +289,10 @@ fetch(DATA_URL)
   .then((list) => {
     if (!Array.isArray(list) || list.length !== 64) throw new Error("数据文件异常");
     DATA = list;
+    const hashSeq = seqFromHash();
     const saved = Number(localStorage.getItem("iching.seq") || "1");
-    current = saved >= 1 && saved <= 64 ? saved : 1;
+    current = hashSeq !== null ? hashSeq : saved >= 1 && saved <= MAX_SEQ ? saved : 1;
+    if (hashSeq !== null) localStorage.setItem("iching.seq", String(current));
     render();
   })
   .catch((err) => {
@@ -232,3 +303,12 @@ fetch(DATA_URL)
   });
 
 document.getElementById("q").addEventListener("keydown", onEnter);
+
+window.addEventListener("hashchange", () => {
+  const n = seqFromHash();
+  if (n !== null && DATA && n !== current) {
+    current = n;
+    localStorage.setItem("iching.seq", String(n));
+    render();
+  }
+});

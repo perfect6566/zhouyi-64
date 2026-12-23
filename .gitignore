@@ -1,6 +1,7 @@
 # dependencies / build artifacts
 node_modules/
 dist/
+_site/
 *.log
 
 # OS junk

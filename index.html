@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>周易六十四卦 · 易理精解</title>
-    <meta name="description" content="输入卦名或卦序，细读六十四卦的卦辞、彖传、象传与每一爻的义理与处世启示，通达《易》的哲学与智慧。" />
+    <meta name="description" content="输入卦名、拼音或卦序，细读六十四卦的卦辞、彖传、象传与每一爻的义理与处世启示，通达《易》的哲学与智慧。" />
+    <link rel="canonical" href="https://perfect6566.github.io/zhouyi-64/" />
     <meta property="og:title" content="周易六十四卦 · 易理精解" />
     <meta property="og:description" content="卦辞 · 彖传 · 象传 · 六爻详解 · 整体义理，一部可以随身查阅的《周易》读本。" />
+    <meta property="og:url" content="https://perfect6566.github.io/zhouyi-64/" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E%E7%80%80%3C/text%3E%3C/svg%3E" />
     <style>
@@ -92,6 +94,10 @@
       .rel-row { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
       .rel-link { color: var(--accent); cursor: pointer; font-weight: 600; text-decoration: none; }
       .rel-link:hover { text-decoration: underline; }
+      .notice .rel-link { margin-right: 8px; }
+      .cell:focus-visible, .rel-link:focus-visible, button:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px;
+      }
 
       .block { margin-bottom: 16px; }
       .block-title {
@@ -136,7 +142,8 @@
       .cell {
         aspect-ratio: 1.55; display: flex; flex-direction: column; align-items: center; justify-content: center;
         gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel);
-        cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 2px; min-width: 0;
+        cursor: pointer; font-family: inherit; font-size: 12px; line-height: 1.2; color: var(--muted);
+        padding: 4px 2px; min-width: 0;
       }
       .cell b { font-size: 13px; color: var(--text); font-weight: 600; }
       .cell:hover { border-color: var(--accent); }
@@ -156,11 +163,11 @@
     <div class="wrap">
       <header class="app-head">
         <h1>周易六十四卦 · 易理精解</h1>
-        <p>输入卦名（如：泰、未济）或卦序（1–64）回车解析；也可输入卦符（䷀）或六爻二进制（如 111111）。</p>
+        <p>输入卦名（如：泰、未济）、拼音（如 tai、ji ji）或卦序（1–64）回车解析；也可输入卦符（䷀）或六爻二进制（如 111111）。</p>
       </header>
 
       <div class="search">
-        <input id="q" type="text" placeholder="输入卦名或卦序，回车解析" autocomplete="off" />
+        <input id="q" type="text" placeholder="输入卦名、拼音或卦序，回车解析" autocomplete="off" aria-label="卦名、拼音、卦序、卦符或六爻二进制" />
         <button class="primary" type="button" onclick="doSearch()">解析</button>
       </div>
 
@@ -169,7 +176,7 @@
       </div>
 
       <footer class="app-foot">
-        经文据通行本（王弼、朱熹注疏系统）录入，解读为白话易理参考，供学习《周易》哲学之用。
+        经文据通行本（王弼、朱熹注疏系统）录入，已作初步校对；解读为白话易理参考，仅供学习《周易》哲学之用。
       </footer>
     </div>
     <script src="app.js"></script>
